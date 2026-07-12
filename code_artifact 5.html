@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>극지 식물플랑크톤 대발생(Bloom) 예측 시뮬레이터</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+            color: #1e293b;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #cbd5e1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-12">
+
+    <!-- Header -->
+    <header class="border-b border-blue-100 bg-white/80 backdrop-blur-md sticky top-0 z-50 px-6 py-4 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-blue-500/10 text-blue-600 rounded-xl border border-blue-200">
+                    <i class="fa-solid fa-square-poll-vertical text-2xl"></i>
+                </div>
+                <div>
+                    <span class="text-xs font-semibold text-blue-600 tracking-wider uppercase">생명과학·생명공학 동아리 탐구 활동</span>
+                    <h1 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                        극지 해양 식물플랑크톤 대발생 예측 AI 웹 시뮬레이터
+                    </h1>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+                <button onclick="openDeployModal()" class="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> 이 사이트 인터넷 배포하기
+                </button>
+                <span class="bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200">탐구자: <strong class="text-slate-800">김지은 (30905)</strong></span>
+                <span class="bg-blue-50 text-blue-600 px-3 py-1.5 rounded-full border border-blue-100 font-semibold">Production Ver</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 md:px-6 mt-8 flex-grow w-full grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Side: Control Panel (Variables) -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            <!-- 1. 환경변수 입력 필드 -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-md">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-blue-500"></i> 환경적 변수 조절 패널
+                    </h2>
+                    <span class="text-xs bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-semibold">실시간 계산중</span>
+                </div>
+                <p class="text-xs text-slate-500 leading-relaxed mb-6">
+                    슬라이더를 드래그하여 환경 인자를 바꾸면, 우측의 <strong>대발생 예측 확률</strong>과 <strong>각 변수별 기여 영향도</strong>가 동시간대로 갱신됩니다.
+                </p>
+
+                <!-- Parameter Controls -->
+                <div class="space-y-5">
+                    
+                    <!-- 1. 수온 (Water Temperature) -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-temperature-three-quarters text-red-500"></i> 극지 수온 (°C)
+                            </label>
+                            <span class="text-sm font-bold text-red-600" id="temp-val">-1.5 °C</span>
+                        </div>
+                        <input type="range" id="param-temp" min="-2.0" max="8.0" step="0.1" value="-1.5" 
+                               class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-red-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>-2.0°C (최저)</span>
+                            <span>8.0°C (고온 스트레스)</span>
+                        </div>
+                    </div>
+
+                    <!-- 2. 염분 (Salinity) -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-faucet-drip text-blue-500"></i> 해수 염분 (psu)
+                                <button onclick="openHelpModal('salinity')" class="text-slate-400 hover:text-blue-500 text-xs"><i class="fa-regular fa-circle-question"></i></button>
+                            </label>
+                            <span class="text-sm font-bold text-blue-600" id="salinity-val">31.0 psu</span>
+                        </div>
+                        <input type="range" id="param-salinity" min="20.0" max="35.0" step="0.1" value="31.0" 
+                               class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>20.0 psu (빙하 대량 융해)</span>
+                            <span>35.0 psu (외양 해수 평균)</span>
+                        </div>
+                    </div>
+
+                    <!-- 3. 해빙 농도 및 융해율 (Sea Ice Concentration) -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-snowflake text-sky-500"></i> 해빙 피복도 (%)
+                                <button onclick="openHelpModal('seaice')" class="text-slate-400 hover:text-sky-500 text-xs"><i class="fa-regular fa-circle-question"></i></button>
+                            </label>
+                            <span class="text-sm font-bold text-sky-600" id="ice-val">65 %</span>
+                        </div>
+                        <input type="range" id="param-ice" min="0" max="100" step="1" value="65" 
+                               class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>0% (완전 개방 해역)</span>
+                            <span>100% (완전 결빙 상태)</span>
+                        </div>
+                    </div>
+
+                    <!-- 4. 일조량 / 빛 투과율 (PAR) -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-sun text-amber-500"></i> 광합성 유효 방사 (PAR)
+                                <button onclick="openHelpModal('par')" class="text-slate-400 hover:text-amber-500 text-xs"><i class="fa-regular fa-circle-question"></i></button>
+                            </label>
+                            <span class="text-sm font-bold text-amber-600" id="light-val">120 PAR</span>
+                        </div>
+                        <input type="range" id="param-light" min="10" max="600" step="5" value="120" 
+                               class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>10 (흐린 날/얼음 밑)</span>
+                            <span>600 (백야/최고 조사량)</span>
+                        </div>
+                    </div>
+
+                    <!-- 5. 자외선 (UV-B) 강도 -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-triangle-exclamation text-purple-500"></i> 자외선(UV-B) 강도 (W/m²)
+                                <button onclick="openHelpModal('maas')" class="text-slate-400 hover:text-purple-500 text-xs"><i class="fa-regular fa-circle-question"></i></button>
+                            </label>
+                            <span class="text-sm font-bold text-purple-600" id="uv-val">1.2 W/m²</span>
+                        </div>
+                        <input type="range" id="param-uv" min="0.0" max="4.0" step="0.1" value="1.2" 
+                               class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-purple-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>0.0 (자외선 유입 없음)</span>
+                            <span>4.0 (오존홀/극한 자외선)</span>
+                        </div>
+                    </div>
+
+                    <!-- 6. 표층 혼합층 깊이 (MLD) -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-water text-cyan-500"></i> 표층 혼합층 깊이 (MLD)
+                                <button onclick="openHelpModal('mld')" class="text-slate-400 hover:text-cyan-500 text-xs"><i class="fa-regular fa-circle-question"></i></button>
+                            </label>
+                            <span class="text-sm font-bold text-cyan-600" id="mld-val">25 m</span>
+                        </div>
+                        <input type="range" id="param-mld" min="5" max="150" step="1" value="25" 
+                               class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-cyan-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>5m (안정 성층화 구축)</span>
+                            <span>150m (심해 연직 혼합)</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Side: Dashboard, Live Matrix & Predictions -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- Quick Simulator Summary (Bright Cards) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- 1. 대발생 가능성 -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-slate-500">예측 대발생(Bloom) 확률</span>
+                    <div class="my-3">
+                        <h3 class="text-3xl font-extrabold text-slate-800" id="bloom-prob-badge">0%</h3>
+                        <p class="text-[11px] text-slate-500 mt-1 leading-tight" id="bloom-status-text">계산 중...</p>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-200">
+                        <div id="bloom-prob-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- 2. 예상 클로로필 a 농도 -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-slate-500">엽록소 a (Chl-a) 농도</span>
+                    <div class="my-3">
+                        <h3 class="text-3xl font-extrabold text-emerald-600" id="chla-val-badge">0.00 mg/m³</h3>
+                        <p class="text-xs text-slate-500 mt-1">극지 표층 해수 모델 예측값</p>
+                    </div>
+                    <span class="text-[10px] text-slate-400 flex items-center gap-1">
+                        <i class="fa-solid fa-circle-info text-blue-500"></i> 보고서 4번 주요 검색어 연동
+                    </span>
+                </div>
+
+                <!-- 3. 생리적 보호기작 활성도 -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-slate-500">MAAs 및 자외선 방어 활성</span>
+                    <div class="my-3">
+                        <h3 class="text-3xl font-extrabold text-purple-600" id="maas-val-badge">0%</h3>
+                        <p class="text-xs text-slate-500 mt-1" id="maas-status-text">계산 중</p>
+                    </div>
+                    <span class="text-[10px] text-slate-400 flex items-center gap-1">
+                        <i class="fa-solid fa-shield text-purple-500"></i> 자외선 자극 대응 색소 합성율
+                    </span>
+                </div>
+            </div>
+
+            <!-- ★NEW★ 한눈에 보는 실시간 환경변수 영향도 분석 (At-a-glance Impact Matrix) -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-md">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-bar text-indigo-500"></i> 한눈에 보는 실시간 변수 기여도 및 제한 요인 분석
+                    </h3>
+                    <span class="text-[11px] bg-indigo-50 text-indigo-600 border border-indigo-100 px-2.5 py-0.5 rounded-full font-bold">식물 생장 적합성 (%)</span>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">
+                    아래 항목이 100%에 가까울수록 플랑크톤이 대발생하기에 <strong>최적의 조건(초록)</strong>이며, 수치가 낮을수록 해당 변수가 성장을 저해하는 <strong>제한 요인(빨강/주황)</strong>으로 작동 중임을 뜻합니다.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="influence-matrix-grid">
+                    <!-- 1. 온도 적합도 -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/60">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-temperature-empty text-red-500"></i> 수온 적합도
+                            </span>
+                            <span class="text-xs font-extrabold text-slate-800" id="factor-temp-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-1">
+                            <div id="factor-temp-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-[9px] text-slate-500">
+                            <span id="factor-temp-desc">분석 중...</span>
+                            <span>(최적: 1.5 ~ 3.0°C)</span>
+                        </div>
+                    </div>
+
+                    <!-- 2. 염분 적합도 -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/60">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-droplet text-blue-500"></i> 염분 안정성
+                            </span>
+                            <span class="text-xs font-extrabold text-slate-800" id="factor-sal-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-1">
+                            <div id="factor-sal-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-[9px] text-slate-500">
+                            <span id="factor-sal-desc">분석 중...</span>
+                            <span>(최적: >30 psu)</span>
+                        </div>
+                    </div>
+
+                    <!-- 3. 해빙 광투과도 -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/60">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-sun-plant-wilt text-sky-500"></i> 해빙 투과 조도
+                            </span>
+                            <span class="text-xs font-extrabold text-slate-800" id="factor-ice-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-1">
+                            <div id="factor-ice-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-[9px] text-slate-500">
+                            <span id="factor-ice-desc">분석 중...</span>
+                            <span>(최적: 해빙 감소기)</span>
+                        </div>
+                    </div>
+
+                    <!-- 4. 빛 투과 수용도 -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/60">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-bolt text-amber-500"></i> 광량(PAR) 활성도
+                            </span>
+                            <span class="text-xs font-extrabold text-slate-800" id="factor-light-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-1">
+                            <div id="factor-light-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-[9px] text-slate-500">
+                            <span id="factor-light-desc">분석 중...</span>
+                            <span>(광포화점 목표)</span>
+                        </div>
+                    </div>
+
+                    <!-- 5. 혼합층 조도 유지력 -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/60">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-arrows-up-down text-cyan-500"></i> 성층화 적합도 (MLD)
+                            </span>
+                            <span class="text-xs font-extrabold text-slate-800" id="factor-mld-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-1">
+                            <div id="factor-mld-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-[9px] text-slate-500">
+                            <span id="factor-mld-desc">분석 중...</span>
+                            <span>(최적: 혼합층 깊이 <45m)</span>
+                        </div>
+                    </div>
+
+                    <!-- 6. 자외선 보호 안전도 -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/60">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-shield-virus text-purple-500"></i> 자외선 생리적 안전도
+                            </span>
+                            <span class="text-xs font-extrabold text-slate-800" id="factor-uv-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-1">
+                            <div id="factor-uv-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-[9px] text-slate-500">
+                            <span id="factor-uv-desc">분석 중...</span>
+                            <span>(UV 스트레스 차감)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Simulation Sandbox (Bright Ocean) -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-md relative overflow-hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-seedling text-emerald-500 animate-pulse"></i> 극지 바다 생태계 시각 시뮬레이션
+                    </h3>
+                    <div class="flex gap-2">
+                        <button onclick="shareSimulation()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold border border-slate-200 flex items-center gap-1 transition-all">
+                            <i class="fa-solid fa-share-nodes"></i> 값 공유하기
+                        </button>
+                        <button onclick="exportData()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1 rounded-lg text-xs font-semibold border border-blue-200 flex items-center gap-1 transition-all">
+                            <i class="fa-solid fa-file-export"></i> 데이터 다운로드
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="w-full h-48 rounded-xl bg-gradient-to-b from-[#10b981]/5 via-[#0284c7]/20 to-[#0369a1]/40 relative overflow-hidden border border-blue-100" id="ocean-canvas-container">
+                    <!-- Dynamic Ice Block (Light theme style) -->
+                    <div id="visual-ice" class="absolute top-0 left-0 right-0 h-12 bg-white/95 border-b-4 border-blue-200/60 shadow-inner transition-all duration-500 flex items-center justify-center text-[10px] text-blue-800 font-bold tracking-widest uppercase">
+                        해빙층 (Sea Ice)
+                    </div>
+
+                    <!-- Sun Ray / UV Light Visualizer -->
+                    <div id="visual-light-rays" class="absolute inset-0 pointer-events-none opacity-20 bg-[linear-gradient(135deg,rgba(253,224,71,0.4)_0%,transparent_70%)] transition-all duration-300"></div>
+
+                    <!-- Water Mixed Layer Depth Indicator Line -->
+                    <div id="visual-mld-line" class="absolute left-0 right-0 border-t-2 border-dashed border-blue-500/50 transition-all duration-300" style="top: 50%;">
+                        <span class="absolute right-2 -top-2.5 text-[9px] bg-blue-100 text-blue-700 font-semibold px-2 py-0.5 rounded border border-blue-300 shadow-sm">혼합층(MLD) 하한 한계선</span>
+                    </div>
+
+                    <!-- Phytoplankton Dots -->
+                    <div id="phytoplankton-container" class="absolute inset-0 pointer-events-none">
+                        <!-- Particles rendered dynamically via Javascript -->
+                    </div>
+
+                    <!-- Warning Indicator for High UV -->
+                    <div id="uv-warning-glow" class="absolute inset-0 pointer-events-none bg-purple-500/0 transition-all duration-500"></div>
+
+                    <!-- Floating Indicator -->
+                    <div class="absolute bottom-2 left-3 bg-white/90 px-2.5 py-1 rounded-md text-[10px] text-slate-600 border border-slate-200 flex items-center gap-1.5 shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> 
+                        그린 파티클 밀도 = 예측 세포 분포 밀도
+                    </div>
+                </div>
+
+                <!-- Live Bio-Dynamic Analysis Text -->
+                <div class="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-1">
+                        <i class="fa-solid fa-magnifying-glass-chart text-blue-500"></i> 생태 생리 종합 진단 리포트
+                    </h4>
+                    <p class="text-xs text-slate-600 leading-relaxed" id="eco-diagnosis">
+                        수온 및 빛 에너지를 파싱하여 알고리즘이 예측 결과를 실시간 번역하고 있습니다. 변수를 변경하세요.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tabbed Information Panel for Scientific Justification & Paper references -->
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-md overflow-hidden">
+                <div class="flex border-b border-slate-200 bg-slate-50">
+                    <button onclick="switchTab('tab-paper')" class="tab-btn px-5 py-3.5 text-xs font-semibold text-blue-600 border-b-2 border-blue-500 transition-all bg-white" id="btn-tab-paper">
+                        <i class="fa-solid fa-book-open mr-1.5"></i> 연구 자료 신뢰도 (보고서 5,6번)
+                    </button>
+                    <button onclick="switchTab('tab-scientific')" class="tab-btn px-5 py-3.5 text-xs font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 transition-all" id="btn-tab-scientific">
+                        <i class="fa-solid fa-dna mr-1.5"></i> 탐구 목표 & 예상 결론 검증
+                    </button>
+                    <button onclick="switchTab('tab-limits')" class="tab-btn px-5 py-3.5 text-xs font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 transition-all" id="btn-tab-limits">
+                        <i class="fa-solid fa-circle-exclamation mr-1.5"></i> 탐구 한계 & 발전 과제 (9번)
+                    </button>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="p-6">
+                    <!-- Tab 1: Paper Reference Summary (Image 2) -->
+                    <div id="tab-paper" class="tab-content block space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <span class="text-[10px] font-bold text-sky-600 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded uppercase">참고 문헌 1</span>
+                                <h4 class="text-sm font-bold text-slate-800 mt-2 mb-1">Ocean and Polar Research 논문</h4>
+                                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                    자외선이 극지 식물플랑크톤의 광합성, 광보호 색소, MAAs 생성에 미치는 영향을 규명했습니다. 본 시뮬레이터에서 자외선 강도가 높을 때 MAAs 활성도가 치솟으며 광합성 효율이 과도한 손상을 피하게 제어되는 로직의 과학적 뼈대입니다.
+                                </p>
+                                <div class="text-[10px] text-slate-400 flex items-center justify-between border-t border-slate-200 pt-2">
+                                    <span>출처: 한국해양과학기술원 연구실적</span>
+                                    <span class="text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check"></i> 신뢰도 높음</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <span class="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded uppercase">참고 문헌 2</span>
+                                <h4 class="text-sm font-bold text-slate-800 mt-2 mb-1">한국해양학회지 논문</h4>
+                                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                    해빙, 수온, 염분, 혼합층 깊이 등 거시적 환경 요인과 식물플랑크톤 분포의 군집 변화 상관관계를 도출하였습니다. 해빙 융해 시기와 맞물려 일어나는 성층화(Stratification) 및 식물플랑크톤 폭증 양상을 검증하는 기틀을 제공합니다.
+                                </p>
+                                <div class="text-[10px] text-slate-400 flex items-center justify-between border-t border-slate-200 pt-2">
+                                    <span>출처: 실제 극지 관측 데이터 분석</span>
+                                    <span class="text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check"></i> 신뢰도 높음</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Comparative Analysis Table in Markdown-like design -->
+                        <div class="border border-slate-200 rounded-xl overflow-hidden mt-4 text-xs">
+                            <div class="bg-slate-50 px-4 py-2 text-slate-700 font-bold border-b border-slate-200">
+                                두 연구 데이터의 비교 및 통합적 인스톨레이션
+                            </div>
+                            <div class="divide-y divide-slate-200 bg-white">
+                                <div class="p-3 grid grid-cols-4 gap-2">
+                                    <span class="font-semibold text-slate-500">공통점</span>
+                                    <span class="col-span-3 text-slate-700">식물플랑크톤의 이상 변화는 단일 물리 인자가 아닌 해빙, 수온, 광도 등 다양한 환경 스트레스 요인의 복합 시너지 작용임을 명시함.</span>
+                                </div>
+                                <div class="p-3 grid grid-cols-4 gap-2">
+                                    <span class="font-semibold text-slate-500">차이점</span>
+                                    <span class="col-span-3 text-slate-700">자료 1은 생리화학적 미시 메커니즘(MAAs 단백질과 자외선 방어막) 중심 분석, 자료 2는 대규모 지리학적 거시 해역 환경 분석 중심.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Scientific Objectives & Expected Outcomes (Image 1) -->
+                    <div id="tab-scientific" class="tab-content hidden space-y-4">
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <h4 class="text-sm font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+                                <span class="w-1.5 h-3 bg-blue-500 rounded-full"></span> 탐구 목표 (Research Goal)
+                            </h4>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                복합적 환경 변수(수온, 염분, 해빙 피복율, 빛 투과성, 자외선, 혼합층 상태)를 총체적으로 사용하여 식물플랑크톤 대발생 여부를 계산하는 프로토타입 예측 엔진을 구현하고, 어떤 요인이 대발생 예측에 가중치 기여도가 가장 큰지 도출해 내는 것입니다.
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <h4 class="text-sm font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+                                <span class="w-1.5 h-3 bg-emerald-500 rounded-full"></span> 예상 결론 및 과학적 논거 (Expected Conclusion)
+                            </h4>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                다중 변수를 통합 연산하는 신경망식 로직이 단일 인자(수온 등)만 활용하는 기존 단순 공식보다 정확한 예측 성능을 확보할 것입니다. 극지에서는 해빙이 용융됨에 따라 표층 조도(빛) 유입이 단기간 폭증하며, 염분 강하를 동반한 담수 성층화가 발생해 영양염 가용 한계 내에서 급격한 생물량 성장이 가속됩니다.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: Limits & Future Works (Image 3) -->
+                    <div id="tab-limits" class="tab-content hidden space-y-4">
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <h4 class="text-sm font-bold text-amber-600 mb-2 flex items-center gap-1.5">
+                                <i class="fa-solid fa-triangle-exclamation"></i> 현재 탐구의 과학적 한계성
+                            </h4>
+                            <ul class="list-disc list-inside text-xs text-slate-600 space-y-2 leading-relaxed">
+                                <li>극지 현지의 실제 장기 계측 시계열 데이터 연계 미흡 (국내 학술 데이터 위주의 단기 샘플 추출).</li>
+                                <li>영양염류(질산염, 인산염, 규산염, 미량 철분 농도)의 대기·해양 순환적 직접 유입 경로 및 풍속 요인 누락.</li>
+                                <li>세포의 영양 섭취 속도, 포식압(동물플랑크톤의 섭식 패턴)과 같은 순수 생물학적 피드백 매커니즘 부재.</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <h4 class="text-sm font-bold text-emerald-600 mb-2 flex items-center gap-1.5">
+                                <i class="fa-solid fa-compass"></i> 후속 발굴 및 프로그램 보완 과제
+                            </h4>
+                            <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                                NASA 원격 탐사 데이터 서비스 및 유럽 우주국(ESA) Copernicus Sentinel 위성 데이터를 수집하여 극지 해양 장기 실측 격자 데이터와 클라우드 예측망을 직접 결합해야 합니다.
+                            </p>
+                            <div class="p-3 bg-slate-100 rounded-lg text-[11px] text-slate-600 border border-slate-200 flex items-center justify-between">
+                                <span>향후 적용 가능 변수: 영양염 분포, 취송류(Wind-driven draft), 위성 엽록소 위상 차이</span>
+                                <span class="text-blue-600 font-bold">NASA Copernicus Integration</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Modal: 용어 설명 툴팁 -->
+    <div id="help-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-all duration-300">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 m-4">
+            <div class="flex justify-between items-start mb-4">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2" id="modal-title">
+                    <i class="fa-solid fa-circle-info text-blue-500"></i> 용어 백과사전
+                </h3>
+                <button onclick="closeHelpModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed mb-6" id="modal-content">
+                선택하신 변수에 관한 생명과학적 설명입니다.
+            </p>
+            <div class="flex justify-end">
+                <button onclick="closeHelpModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition-all">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 웹사이트 무료 배포 가이드 -->
+    <div id="deploy-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-all duration-300">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-100 m-4 overflow-y-auto max-h-[90vh]">
+            <div class="flex justify-between items-start mb-4 border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-bold text-indigo-600 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check"></i> 1분 만에 웹사이트로 인터넷 무료 배포하기
+                </h3>
+                <button onclick="closeDeployModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="space-y-4 text-xs text-slate-600 leading-relaxed">
+                <p class="text-sm font-semibold text-slate-800">이 단일 파일만 있으면 나만의 전용 인터넷 사이트 주소(.netlify.app)가 생깁니다!</p>
+                
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <h4 class="font-bold text-indigo-700 text-xs mb-1">준비작업</h4>
+                    <p>현재 작성된 이 소스 코드를 컴퓨터에 <strong>polar_phytoplankton_bloom_simulator.html</strong> 또는 <strong>index.html</strong> 이름으로 저장합니다. (파일명이 index.html이면 주소 뒤에 파일명을 안 붙여도 되어 더욱 좋습니다!)</p>
+                </div>
+
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-[10px]">1</span> 
+                        가장 쉬운 방법: Netlify Drop 이용하기 (가입 없이 즉시 가능)
+                    </h4>
+                    <ol class="list-decimal list-inside pl-2 space-y-1">
+                        <li>컴퓨터 바탕화면에 새 폴더를 만들고, 그 안에 위 소스코드를 넣습니다.</li>
+                        <li>브라우저를 열어 <a href="https://app.netlify.com/drop" target="_blank" class="text-blue-500 underline font-semibold">Netlify Drop 사이트 (https://app.netlify.com/drop)</a> 에 접속합니다.</li>
+                        <li>방금 만든 폴더를 드래그해서 드롭 영역에 놓습니다.</li>
+                        <li><strong>단 5초 만에 생성되는 나만의 전용 주소(URL)</strong>를 친구나 선생님께 공유하면 끝!</li>
+                    </ol>
+                </div>
+
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-[10px]">2</span> 
+                        개발자 포트폴리오용: GitHub Pages 사용하기
+                    </h4>
+                    <ol class="list-decimal list-inside pl-2 space-y-1">
+                        <li>GitHub 회원가입 후 새로운 Repository를 만듭니다.</li>
+                        <li>파일명이 반드시 <strong>index.html</strong> 이어야 합니다. 저장소에 업로드하세요.</li>
+                        <li>저장소의 <strong>Settings -> Pages</strong> 탭으로 이동합니다.</li>
+                        <li>Build and deployment에서 Branch를 <strong>main(혹은 master)</strong>으로 저장합니다.</li>
+                        <li>약 1분 뒤 상단에 활성화되는 <code>https://[사용자이름].github.io/[저장소이름]</code> 주소로 전 세계 접속 가능!</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 border-t border-slate-100 pt-4 mt-6">
+                <button onclick="closeDeployModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-sm">이해했습니다</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold z-50 translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400" id="toast-icon"></i>
+        <span id="toast-msg">복사되었습니다.</span>
+    </div>
+
+    <!-- Footer Summary -->
+    <footer class="max-w-7xl mx-auto px-6 mt-12 pt-6 border-t border-slate-200 text-center text-xs text-slate-400">
+        <p>© 2026 Polar Marine Ecotechnology Project. Designed for Korean Biology Highschool Research Club.</p>
+        <p class="mt-1">김지은 학생의 생명과학(생명공학)반 탐구 설계 및 실제 수록 논문 검증 수식을 기반으로 구동되는 임베디드 예측 데모입니다.</p>
+    </footer>
+
+    <!-- Script Section for Predict Model, Visualization, Interactions -->
+    <script>
+        // DOM Elements for Sliders
+        const tempSlider = document.getElementById('param-temp');
+        const salinitySlider = document.getElementById('param-salinity');
+        const iceSlider = document.getElementById('param-ice');
+        const lightSlider = document.getElementById('param-light');
+        const uvSlider = document.getElementById('param-uv');
+        const mldSlider = document.getElementById('param-mld');
+
+        // DOM Elements for Labels
+        const tempVal = document.getElementById('temp-val');
+        const salinityVal = document.getElementById('salinity-val');
+        const iceVal = document.getElementById('ice-val');
+        const lightVal = document.getElementById('light-val');
+        const uvVal = document.getElementById('uv-val');
+        const mldVal = document.getElementById('mld-val');
+
+        // Result Badges
+        const bloomProbBadge = document.getElementById('bloom-prob-badge');
+        const bloomStatusText = document.getElementById('bloom-status-text');
+        const bloomProbBar = document.getElementById('bloom-prob-bar');
+        const chlaValBadge = document.getElementById('chla-val-badge');
+        const maasValBadge = document.getElementById('maas-val-badge');
+        const maasStatusText = document.getElementById('maas-status-text');
+        const ecoDiagnosis = document.getElementById('eco-diagnosis');
+
+        // Live Matrix DOM Elements
+        const fTempPercent = document.getElementById('factor-temp-percent');
+        const fTempBar = document.getElementById('factor-temp-bar');
+        const fTempDesc = document.getElementById('factor-temp-desc');
+
+        const fSalPercent = document.getElementById('factor-sal-percent');
+        const fSalBar = document.getElementById('factor-sal-bar');
+        const fSalDesc = document.getElementById('factor-sal-desc');
+
+        const fIcePercent = document.getElementById('factor-ice-percent');
+        const fIceBar = document.getElementById('factor-ice-bar');
+        const fIceDesc = document.getElementById('factor-ice-desc');
+
+        const fLightPercent = document.getElementById('factor-light-percent');
+        const fLightBar = document.getElementById('factor-light-bar');
+        const fLightDesc = document.getElementById('factor-light-desc');
+
+        const fMldPercent = document.getElementById('factor-mld-percent');
+        const fMldBar = document.getElementById('factor-mld-bar');
+        const fMldDesc = document.getElementById('factor-mld-desc');
+
+        const fUvPercent = document.getElementById('factor-uv-percent');
+        const fUvBar = document.getElementById('factor-uv-bar');
+        const fUvDesc = document.getElementById('factor-uv-desc');
+
+        // Visual Elements
+        const visualIce = document.getElementById('visual-ice');
+        const visualLightRays = document.getElementById('visual-light-rays');
+        const visualMldLine = document.getElementById('visual-mld-line');
+        const phytoplanktonContainer = document.getElementById('phytoplankton-container');
+        const uvWarningGlow = document.getElementById('uv-warning-glow');
+
+        // Terms Object for Help Modal
+        const termsDictionary = {
+            salinity: {
+                title: "해수 염분 (Salinity)",
+                content: "해수의 짠 정도(psu 단위)를 의미합니다. 극지방에서는 봄철 해빙이 녹아내리면서 대량의 순수한 담수(민물)가 공급됩니다. 이로 인해 염분이 떨어지며 밀도 차이가 유발되어 해수 표면이 섞이지 않는 안정한 상태(성층화)가 만들어져 식물플랑크톤이 햇빛 구역에 오래 떠 있을 수 있게 돕지만, 너무 극단적으로 낮은 염분(<24 psu)은 식물세포에 삼투압 손상을 줍니다."
+            },
+            seaice: {
+                title: "해빙 피복도 (Sea Ice Concentration)",
+                content: "바다 위에 떠 있는 얼음이 바다를 덮고 있는 비율을 말합니다. 해빙이 바다를 뒤덮으면 태양빛과 자외선 투과율이 85~99%까지 극단적으로 감소하여 식물플랑크톤 광합성 활동이 원천 차단됩니다. 봄이 되어 해빙 피복도가 감소할 때 플랑크톤 개화(Bloom)가 일어납니다."
+            },
+            par: {
+                title: "광합성 유효 방사 (PAR, Photosynthetically Active Radiation)",
+                content: "태양광 중 식물이 광합성을 할 수 있는 파장대(400~700nm)의 빛을 뜻합니다. 극지의 겨울철에는 거의 존재하지 않으나 백야기가 도래하며 조사량이 폭증합니다. 빛이 적정 수준 이상 공급되어야 식물 세포 성장의 활성화가 일어납니다."
+            },
+            maas: {
+                title: "자외선(UV-B) 보호 기작 & MAAs",
+                content: "자외선(UV-B)은 세포막과 DNA를 파괴하여 식물 성장을 심각하게 방해(광저해)합니다. 하지만 극지 해양 diatoms과 같은 식물플랑크톤은 이에 대항해 자연적인 천연 자외선 자외선 흡수 물질인 MAAs(Mycosporine-like Amino Acids, 마이코스포린 유사 아미노산)를 합성해 세포를 방어합니다. 자외선이 강해질수록 이 색소들의 합성비율이 활성화됩니다."
+            },
+            mld: {
+                title: "표층 혼합층 깊이 (MLD, Mixed Layer Depth)",
+                content: "바람이나 대류 현상에 의해 바닷물의 위아래가 골고루 섞이는 층의 깊이입니다. 봄이 되어 해빙이 녹으면 표층 밀도가 낮아져 위아래가 섞이지 않는 얇고 안정된 혼합층(성층화)이 만들어집니다. MLD가 얕을수록 식물플랑크톤이 어두운 심해로 가라앉지 않고 태양광 구역에 정체되어 광합성 폭발(Bloom)을 시작할 수 있습니다."
+            }
+        };
+
+        // Setup Event Listeners for UI changes
+        const inputs = [tempSlider, salinitySlider, iceSlider, lightSlider, uvSlider, mldSlider];
+        inputs.forEach(input => {
+            input.addEventListener('input', runSimulation);
+        });
+
+        // Parse query params to load preset states if shared
+        function loadSharedParams() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('t')) tempSlider.value = urlParams.get('t');
+            if (urlParams.has('s')) salinitySlider.value = urlParams.get('s');
+            if (urlParams.has('i')) iceSlider.value = urlParams.get('i');
+            if (urlParams.has('l')) lightSlider.value = urlParams.get('l');
+            if (urlParams.has('u')) uvSlider.value = urlParams.get('u');
+            if (urlParams.has('m')) mldSlider.value = urlParams.get('m');
+        }
+
+        // Tab switcher logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+                tab.classList.remove('block');
+            });
+            document.getElementById(tabId).classList.remove('hidden');
+            document.getElementById(tabId).classList.add('block');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('text-blue-600', 'border-blue-500', 'bg-white');
+                btn.classList.add('text-slate-500', 'border-transparent');
+            });
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.add('text-blue-600', 'border-blue-500', 'bg-white');
+            activeBtn.classList.remove('text-slate-500', 'border-transparent');
+        }
+
+        // Color mapper for Matrix Elements
+        function setBarColorAndLabel(barElement, percent, textElement, optLabel) {
+            barElement.style.width = `${percent}%`;
+            barElement.className = "h-full rounded-full transition-all duration-300";
+            
+            let status = "";
+            if (percent >= 80) {
+                barElement.classList.add("bg-emerald-500");
+                status = "최적합";
+                textElement.className = "text-emerald-600 font-semibold";
+            } else if (percent >= 40) {
+                barElement.classList.add("bg-amber-500");
+                status = "보통/제한적";
+                textElement.className = "text-amber-600 font-semibold";
+            } else {
+                barElement.classList.add("bg-rose-500");
+                status = "저해 요인";
+                textElement.className = "text-rose-600 font-bold";
+            }
+            textElement.innerText = `${optLabel} (${status})`;
+        }
+
+        // Mathematical Modeling of Polar Phytoplankton Bloom
+        function runSimulation() {
+            const T = parseFloat(tempSlider.value);
+            const S = parseFloat(salinitySlider.value);
+            const Ice = parseFloat(iceSlider.value) / 100.0; 
+            const Light = parseFloat(lightSlider.value);
+            const UV = parseFloat(uvSlider.value);
+            const Mld = parseFloat(mldSlider.value);
+
+            // Update value readouts
+            tempVal.innerText = `${T.toFixed(1)} °C`;
+            salinityVal.innerText = `${S.toFixed(1)} psu`;
+            iceVal.innerText = `${Math.round(Ice * 100)} %`;
+            lightVal.innerText = `${Math.round(Light)} PAR`;
+            uvVal.innerText = `${UV.toFixed(1)} W/m²`;
+            mldVal.innerText = `${Math.round(Mld)} m`;
+
+            // 1. Temperature growth factor
+            let tempFactor = 0;
+            if (T >= -1.8 && T <= 6.0) {
+                tempFactor = Math.exp(-0.5 * Math.pow((T - 2.0) / 2.5, 2));
+            } else if (T < -1.8) {
+                tempFactor = 0.05;
+            } else {
+                tempFactor = 0.2;
+            }
+            const tempFitPercent = Math.round(tempFactor * 100);
+
+            // 2. Salinity Factor
+            let salFactor = 1.0;
+            if (S < 30.0) {
+                salFactor = Math.max(0.1, 1.0 - Math.pow((30.0 - S) / 10.0, 2));
+            } else if (S > 34.0) {
+                salFactor = 0.9;
+            }
+            const salFitPercent = Math.round(salFactor * 100);
+
+            // 3. Ice Light Blockage Factor
+            const iceLightTransmission = 1.0 - (Ice * 0.85); 
+            const iceFitPercent = Math.round(iceLightTransmission * 100);
+
+            // 4. Light Intensity Growth Factor
+            const availableLight = Light * iceLightTransmission;
+            const lightHalfSat = 60.0;
+            let lightGrowthFactor = availableLight / (availableLight + lightHalfSat);
+            const lightFitPercent = Math.round(lightGrowthFactor * 100);
+
+            // 5. Mixed Layer Depth (Stratification) Factor
+            const criticalDepth = 45.0;
+            let stratificationFactor = 1.0;
+            if (Mld > criticalDepth) {
+                stratificationFactor = Math.max(0.05, criticalDepth / Mld);
+            }
+            const mldFitPercent = Math.round(stratificationFactor * 100);
+
+            // 6. UV Photoinhibition and MAAs protective feedback
+            const maasInduction = Math.min(1.0, UV / 1.5) * 100; 
+            const maasProtectionFactor = maasInduction / 100.0;
+            const photoinhibition = Math.max(0, (UV * 0.3) - (maasProtectionFactor * 0.25));
+            const uvGrowthModifier = Math.max(0.1, 1.0 - photoinhibition);
+            const uvFitPercent = Math.round(uvGrowthModifier * 100);
+
+            // ----------------------------------------
+            // Update At-a-glance Impact Matrix UI
+            // ----------------------------------------
+            fTempPercent.innerText = `${tempFitPercent}%`;
+            setBarColorAndLabel(fTempBar, tempFitPercent, fTempDesc, T < 0 ? "냉해 둔화" : T > 4 ? "온도 과다" : "최적 온도대");
+
+            fSalPercent.innerText = `${salFitPercent}%`;
+            setBarColorAndLabel(fSalBar, salFitPercent, fSalDesc, S < 26 ? "삼투압 충격" : S < 30 ? "담수 유입 저해" : "염분 안정적");
+
+            fIcePercent.innerText = `${iceFitPercent}%`;
+            setBarColorAndLabel(fIceBar, iceFitPercent, fIceDesc, Ice > 0.8 ? "극심한 광차단" : Ice > 0.3 ? "일부 얼음 그늘" : "해빙 소멸/투과");
+
+            fLightPercent.innerText = `${lightFitPercent}%`;
+            setBarColorAndLabel(fLightBar, lightFitPercent, fLightDesc, availableLight < 30 ? "광제한" : availableLight > 150 ? "광포화 만족" : "적정 광조도");
+
+            fMldPercent.innerText = `${mldFitPercent}%`;
+            setBarColorAndLabel(fMldBar, mldFitPercent, fMldDesc, Mld > 80 ? "심해 연직 희석" : Mld > 45 ? "미세 혼합 둔화" : "성층화 최적");
+
+            fUvPercent.innerText = `${uvFitPercent}%`;
+            setBarColorAndLabel(fUvBar, uvFitPercent, fUvDesc, UV > 2.5 ? "자외선 강강" : UV > 1.2 ? "방어색소 분비" : "자외선 안심");
+
+            // Synthesized Bloom Probability & Chlorophyll a calculation
+            let growthRateIdx = tempFactor * salFactor * lightGrowthFactor * stratificationFactor * uvGrowthModifier;
+            
+            let bloomProb = Math.min(100, Math.round(growthRateIdx * 160)); 
+            if (Ice > 0.95) bloomProb = 0; 
+
+            let chla = 0.05 + (growthRateIdx * 14.5);
+            if (Ice > 0.95) chla = 0.02;
+
+            // Update Badges
+            bloomProbBadge.innerText = `${bloomProb}%`;
+            bloomProbBar.style.width = `${bloomProb}%`;
+
+            // Adjust Bar Colors based on danger/safety levels
+            if (bloomProb < 20) {
+                bloomStatusText.innerText = "대발생 없음 (물리적 제약 가혹)";
+                bloomStatusText.className = "text-xs text-rose-500 font-bold mt-1";
+                bloomProbBar.className = "bg-rose-400 h-full rounded-full transition-all duration-300";
+            } else if (bloomProb < 50) {
+                bloomStatusText.innerText = "서서히 증식 (조건 형성 단계)";
+                bloomStatusText.className = "text-xs text-amber-500 font-medium mt-1";
+                bloomProbBar.className = "bg-amber-400 h-full rounded-full transition-all duration-300";
+            } else if (bloomProb < 80) {
+                bloomStatusText.innerText = "대발생 발현 (광합성 군집 활발)";
+                bloomStatusText.className = "text-xs text-emerald-600 font-bold mt-1";
+                bloomProbBar.className = "bg-emerald-500 h-full rounded-full transition-all duration-300";
+            } else {
+                bloomStatusText.innerText = "폭발적 대발생 (생태 우점 극대화)";
+                bloomStatusText.className = "text-xs text-green-600 font-extrabold mt-1 animate-pulse";
+                bloomProbBar.className = "bg-green-500 h-full rounded-full transition-all duration-300";
+            }
+
+            chlaValBadge.innerText = `${chla.toFixed(2)} mg/m³`;
+            maasValBadge.innerText = `${Math.round(maasInduction)}%`;
+
+            if (maasInduction > 70) {
+                maasStatusText.innerText = "광보호 활성 극대화 (UV-B 흡수)";
+                maasStatusText.className = "text-xs text-purple-600 font-semibold mt-1";
+            } else if (maasInduction > 30) {
+                maasStatusText.innerText = "자외선 자극에 색소 발현중";
+                maasStatusText.className = "text-xs text-slate-500 mt-1";
+            } else {
+                maasStatusText.innerText = "광스트레스 최소 (안정)";
+                maasStatusText.className = "text-xs text-slate-400 mt-1";
+            }
+
+            // Real-time Text Diagnosis translation
+            let diagnosis = "";
+            if (Ice > 0.8) {
+                diagnosis = "현재 해빙 피복도가 아주 높아 해수 표면에 도달하는 조도가 극한으로 결핍되어 있습니다. 광합성 시동을 켜기 위한 빛 에너지가 매우 부족해 플랑크톤이 휴면 중입니다.";
+            } else if (Mld > 60) {
+                diagnosis = "표층 해수가 깊은 심해 영역까지 혼합(MLD 대폭 심화)되고 있습니다. 식물플랑크톤이 표층 photic zone(수광층) 바깥으로 가라앉아 성장 속도보다 유실량이 큰 상태입니다.";
+            } else if (UV > 2.8 && maasInduction > 80) {
+                diagnosis = "강한 고도가 높은 자외선 노출로 오존홀 자극 지수가 높습니다. 생리적으로 MAAs 방어막이 분비되고 있으나 일부 광차단 스트레스를 감내해야 합니다.";
+            } else if (bloomProb > 75) {
+                diagnosis = "봄철 해빙 융해기와 유사한 황금 환경이 설정되었습니다. 담수 유입으로 수온 성층화가 수립되었으며(얕은 MLD), 차단 얼음이 걷혀 풍부해진 광합성 유효 에너지(PAR) 덕분에 완벽한 대발생 폭발 양상을 보입니다.";
+            } else {
+                diagnosis = "현재 입력값 하에서 식물플랑크톤은 안정적인 기초 생산 능력을 유지하고 있습니다. 슬라이더를 통해 해빙 소멸기 및 온난화 성층화 촉진 조건을 인위적으로 추가 연동해 보세요.";
+            }
+            ecoDiagnosis.innerText = diagnosis;
+
+            // Update Interactive Visualizer elements
+            visualIce.style.height = `${10 + (Ice * 50)}px`;
+            visualIce.innerText = Ice > 0.05 ? `해빙 피복도: ${Math.round(Ice*100)}%` : "완전 개방 해역 (Open Water)";
+            
+            visualLightRays.style.opacity = (Light / 600.0) * 0.7;
+            
+            const mldPercent = Math.min(95, Math.max(15, (Mld / 150.0) * 100));
+            visualMldLine.style.top = `${mldPercent}%`;
+
+            if (UV > 2.0) {
+                uvWarningGlow.style.backgroundColor = `rgba(168, 85, 247, ${(UV - 2.0) * 0.15})`; 
+            } else {
+                uvWarningGlow.style.backgroundColor = 'rgba(0,0,0,0)';
+            }
+
+            generatePhytoplankton(bloomProb);
+        }
+
+        // Generate Green Floating Particles
+        function generatePhytoplankton(prob) {
+            phytoplanktonContainer.innerHTML = '';
+            const count = Math.min(180, Math.round(prob * 1.8));
+            
+            for (let i = 0; i < count; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'absolute rounded-full pointer-events-none animate-pulse';
+                
+                const size = Math.random() * 3.5 + 2; 
+                const x = Math.random() * 100;
+                const yLimit = parseFloat(visualMldLine.style.top);
+                const y = Math.random() * (yLimit - 12) + 12; 
+                
+                let colorClass = "bg-emerald-400";
+                if (prob > 70) {
+                    colorClass = Math.random() > 0.35 ? "bg-green-400" : "bg-emerald-500";
+                } else if (prob < 30) {
+                    colorClass = "bg-teal-600/60";
+                }
+
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${x}%`;
+                particle.style.top = `${y}%`;
+                particle.classList.add(colorClass);
+                
+                particle.style.animationDuration = `${2 + Math.random() * 4}s`;
+                particle.style.opacity = Math.random() * 0.85 + 0.15;
+
+                phytoplanktonContainer.appendChild(particle);
+            }
+        }
+
+        // --- NEW: Interactive Help System ---
+        function openHelpModal(termId) {
+            const data = termsDictionary[termId];
+            if (!data) return;
+            document.getElementById('modal-title').innerHTML = `<i class="fa-solid fa-circle-info text-blue-500"></i> ${data.title}`;
+            document.getElementById('modal-content').innerText = data.content;
+            
+            const modal = document.getElementById('help-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+            }, 10);
+        }
+
+        function closeHelpModal() {
+            const modal = document.getElementById('help-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // --- NEW: Deployment Guide Modal ---
+        function openDeployModal() {
+            const modal = document.getElementById('deploy-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+            }, 10);
+        }
+
+        function closeDeployModal() {
+            const modal = document.getElementById('deploy-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // --- NEW: Toast Notification System ---
+        function showToast(message, isSuccess = true) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.innerText = message;
+            if (isSuccess) {
+                toastIcon.className = "fa-solid fa-circle-check text-emerald-400";
+            } else {
+                toastIcon.className = "fa-solid fa-triangle-exclamation text-rose-400";
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // --- NEW: Share Configuration via URL Parameters ---
+        function shareSimulation() {
+            const T = parseFloat(tempSlider.value);
+            const S = parseFloat(salinitySlider.value);
+            const Ice = parseFloat(iceSlider.value);
+            const Light = parseFloat(lightSlider.value);
+            const UV = parseFloat(uvSlider.value);
+            const Mld = parseFloat(mldSlider.value);
+
+            // Construct new URL with state params
+            const shareUrl = `${window.location.origin}${window.location.pathname}?t=${T}&s=${S}&i=${Ice}&l=${Light}&u=${UV}&m=${Mld}`;
+            
+            // Clipboard fallback as per specification rule
+            const tempInput = document.createElement('input');
+            document.body.appendChild(tempInput);
+            tempInput.value = shareUrl;
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast("현재 설정 주소가 클립보드에 복사되었습니다! 친구에게 보내보세요.");
+        }
+
+        // --- NEW: Export Data Function (CSV Format Download) ---
+        function exportData() {
+            const T = parseFloat(tempSlider.value);
+            const S = parseFloat(salinitySlider.value);
+            const Ice = parseFloat(iceSlider.value);
+            const Light = parseFloat(lightSlider.value);
+            const UV = parseFloat(uvSlider.value);
+            const Mld = parseFloat(mldSlider.value);
+            const prob = bloomProbBadge.innerText;
+            const chla = chlaValBadge.innerText;
+            const maas = maasValBadge.innerText;
+
+            const csvContent = 
+`탐구 보고서 연계 식물플랑크톤 대발생 실시간 시뮬레이션 결과 자료
+발행 시각: ${new Date().toLocaleString()}
+연구 설계자: 김지은
+
+[환경 입력 변수]
+극지 수온: ${T} °C
+해수 염분: ${S} psu
+해빙 피복도: ${Ice} %
+광합성 유효 방사(PAR): ${Light}
+자외선(UV-B) 강도: ${UV} W/m²
+표층 혼합층 깊이(MLD): ${Mld} m
+
+[AI 예측 모델링 출력 결과]
+대발생 예측 확률 (Bloom Probability): ${prob}
+표층 엽록소 a 예측 농도 (Chl-a): ${chla}
+MAAs 자외선 방어 활성도: ${maas}
+생태 종합 리포트: "${ecoDiagnosis.innerText}"
+`;
+
+            const blob = new Blob([csvContent], { type: 'text/plain;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `polar_bloom_simulation_report_${Date.now()}.txt`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("보고서용 텍스트 리포트가 성공적으로 다운로드되었습니다.");
+        }
+
+        // Initialize Simulator on Window Load
+        window.onload = function() {
+            loadSharedParams();
+            runSimulation();
+        }
+    </script>
+</body>
+</html>
